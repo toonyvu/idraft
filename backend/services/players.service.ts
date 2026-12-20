@@ -3,9 +3,11 @@ import { pool } from "../database.js";
 export async function getPlayersFromTeam(teamId: number, userId: number) {
   const playersResult = await pool.query(
     `
-        SELECT * FROM team_players
-        WHERE team_id = $1
-        AND owner_id = $2
+        SELECT tp.* FROM team_players tp
+        INNER JOIN tournament_teams tt ON tt.id = tp.team_id
+        INNER JOIN tournaments t ON t.id = tt.tournament_id
+        WHERE tp.team_id = $1
+        AND t.owner_id = $2
         `,
     [teamId, userId],
   );
@@ -21,7 +23,7 @@ export async function insertTeamPlayer(
 ) {
   const teamResult = await pool.query(
     `
-        SELECT acronym FROM teams
+        SELECT acronym FROM tournament_teams
         WHERE id = $1
         `,
     [teamId],
@@ -36,10 +38,10 @@ export async function insertTeamPlayer(
 
   const insertResult = await pool.query(
     `
-        INSERT INTO team_players(name, role, team_id, owner_id)
-        VALUES ($1, $2, $3, $4) RETURNING name
+        INSERT INTO team_players(name, role, team_id)
+        VALUES ($1, $2, $3) RETURNING name
         `,
-    [playerName, role, teamId, userId],
+    [playerName, role, teamId],
   );
 
   return insertResult.rows[0];

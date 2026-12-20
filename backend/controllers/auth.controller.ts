@@ -6,7 +6,6 @@ import type { AuthRequest } from "../middleware/authenticateToken.js";
 export async function loginController(req: Request, res: Response) {
   const { username, password } = req.body;
   try {
-    console.log(username, password);
     if (!username || !password) {
       return res.status(400).json({ message: "Invalid data sent." });
     }
@@ -28,30 +27,38 @@ export async function loginController(req: Request, res: Response) {
 
     return res.status(200).json(user);
   } catch (err) {
-    console.log(err);
-    return res.status(500).json(err);
+    return sendAuthError(res, err);
   }
+}
+
+// Services throw plain { status, message } objects for expected failures
+// (wrong password, email in use); anything else is an unexpected 500.
+function sendAuthError(res: Response, err: unknown) {
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "status" in err &&
+    "message" in err
+  ) {
+    const { status, message } = err as { status: number; message: string };
+    return res.status(status).json({ message });
+  }
+
+  console.error(err);
+  return res.status(500).json({ message: "Internal server error." });
 }
 
 export async function signupController(req: Request, res: Response) {
   const { email, username, password } = req.body;
   try {
-    if (!username || !password) {
+    if (!username || !email || !password) {
       return res.status(400).json({ message: "Invalid data sent." });
     }
-    const result = await signup(email, username, password);
+    const result = await signup(username, email, password);
 
     return res.status(201).json(result);
   } catch (err) {
-    if (err instanceof Error) {
-      return res.status(500).json({
-        message: err.message,
-      });
-    }
-
-    return res.status(500).json({
-      message: "Internal server error.",
-    });
+    return sendAuthError(res, err);
   }
 }
 

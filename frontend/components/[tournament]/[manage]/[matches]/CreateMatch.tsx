@@ -1,13 +1,16 @@
 "use client";
 
-import { RadioGroupItem, RadioGroup } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getTournamentTeams } from "@/api/teams";
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
-import type { TournamentStatus, TournamentTeams } from "@/types/types";
+import type {
+  TeamGet,
+  TournamentStatus,
+  TournamentTeams,
+} from "@/types/types";
 import { getTournamentStatus } from "@/api/tournaments";
 import { createTournamentMatch } from "@/api/matches";
 
@@ -15,20 +18,15 @@ type Props = {
   tournamentId: number;
 };
 
+const BEST_OF_OPTIONS = ["1", "3", "5"] as const;
+
 export default function CreateMatch({ tournamentId }: Props) {
+  const queryClient = useQueryClient();
   const [selectedTeams, setSelectedTeams] = useState<number[]>([]);
   const [bestOf, setBestOf] = useState<string>("");
-  console.log(tournamentId);
+  const [formError, setFormError] = useState("");
+  const [created, setCreated] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (selectedTeams.length !== 2 || !bestOf) {
-      return;
-    }
-
-    createMatchMutation.mutate();
-  };
   const { data: status, isLoading: statusIsLoading } =
     useQuery<TournamentStatus>({
       queryKey: ["TournamentStatusQuery", tournamentId],
@@ -40,8 +38,8 @@ export default function CreateMatch({ tournamentId }: Props) {
 
   const {
     data: teams,
-    isLoading,
-    isError,
+    isLoading: teamsIsLoading,
+    isError: teamsIsError,
   } = useQuery<TournamentTeams>({
     queryKey: ["TeamsQuery", tournamentId],
 
@@ -56,105 +54,295 @@ export default function CreateMatch({ tournamentId }: Props) {
       createTournamentMatch(tournamentId, Number(bestOf), selectedTeams),
 
     onSuccess: () => {
-      // Reset form
       setSelectedTeams([]);
       setBestOf("");
+      setCreated(true);
+      queryClient.invalidateQueries({
+        queryKey: ["MatchesQuery", tournamentId],
+      });
     },
   });
 
-  console.log(status);
-  if (!teams || teams.length === 0) {
-    return <div>No Teams found.</div>;
+  const toggleTeam = (teamId: number) => {
+    setCreated(false);
+    setFormError("");
+    setSelectedTeams((current) => {
+      if (current.includes(teamId)) {
+        return current.filter((id) => id !== teamId);
+      }
+
+      if (current.length >= 2) {
+        return current;
+      }
+
+      return [...current, teamId];
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (selectedTeams.length !== 2) {
+      setFormError("Select two teams.");
+      return;
+    }
+
+    if (!bestOf) {
+      setFormError("Choose a match format.");
+      return;
+    }
+
+    setFormError("");
+    createMatchMutation.mutate();
+  };
+
+  const isStarted = status === "in_progress";
+  const teamById = (teamId: number | undefined) =>
+    teams?.find((team) => team.id === teamId);
+  const [teamA, teamB] = [teamById(selectedTeams[0]), teamById(selectedTeams[1])];
+
+  const header = (
+    <header className="flex flex-wrap items-end justify-between gap-6 border-b border-blood pb-6">
+      <div>
+        <p className="text-sm uppercase tracking-[0.3em] text-stone-500">
+          New Match
+        </p>
+        <h1 className="mt-1 text-4xl font-semibold tracking-wide text-stone-100">
+          Create Match
+        </h1>
+      </div>
+      <Link
+        href={`/tournaments/${tournamentId}/matches`}
+        className="text-stone-400 transition-colors duration-100 hover:text-stone-100"
+      >
+        ← All matches
+      </Link>
+    </header>
+  );
+
+  if (statusIsLoading || teamsIsLoading) {
+    return (
+      <div className="mx-auto max-w-5xl px-10 py-10">
+        {header}
+        <p className="mt-8 text-lg italic text-stone-500">Loading...</p>
+      </div>
+    );
+  }
+
+  if (teamsIsError) {
+    return (
+      <div className="mx-auto max-w-5xl px-10 py-10">
+        {header}
+        <div className="mt-8 border border-blood bg-blood/10 p-6 text-center">
+          <p className="text-lg text-stone-200">
+            Something went wrong while fetching teams.
+          </p>
+          <p className="text-stone-500">Please refresh the page to try again.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isStarted || !teams || teams.length < 2) {
+    return (
+      <div className="mx-auto max-w-5xl px-10 py-10">
+        {header}
+        <div className="mt-8 border border-dashed border-stone-700 px-6 py-16 text-center">
+          <h2 className="text-2xl text-stone-200">
+            {!isStarted ? "Tournament not started" : "Not enough teams"}
+          </h2>
+          <p className="mt-2 text-stone-500">
+            {!isStarted
+              ? "Start the tournament from the Overview page before creating matches."
+              : "A match needs two teams. Add more teams from the Manage Teams page."}
+          </p>
+          <Link
+            href={
+              !isStarted
+                ? `/tournaments/${tournamentId}`
+                : `/tournaments/${tournamentId}/teams/manage`
+            }
+            className="mt-6 inline-block border-2 border-blood px-5 py-2 font-semibold text-blood transition-colors duration-100 hover:bg-blood hover:text-white"
+          >
+            {!isStarted ? "Go to Overview" : "Go to Manage Teams"}
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1>Create Match</h1>
+    <div className="mx-auto max-w-5xl px-10 py-10">
+      {header}
 
-      <div>
-        <h1 className="mb-4">Select Participating Teams:</h1>
-        <h2>Teams Selected: {selectedTeams.length}/2</h2>
-        <div className="grid grid-cols-8 gap-4 place-items-center">
-          {teams.map((team) => {
-            const isSelected = selectedTeams.includes(team.id);
-            const isDisabled = !isSelected && selectedTeams.length >= 2;
+      <form
+        onSubmit={handleSubmit}
+        className="mt-10 grid gap-10 lg:grid-cols-[1fr_20rem]"
+      >
+        <div className="flex flex-col gap-10">
+          {/* Step 1: teams */}
+          <section>
+            <div className="mb-4 flex items-baseline justify-between gap-4">
+              <h2 className="text-2xl text-stone-100">
+                <span className="mr-3 font-sans text-lg text-blood">01</span>
+                Select Teams
+              </h2>
+              <span className="text-stone-500">
+                {selectedTeams.length}/2 selected
+              </span>
+            </div>
 
-            return (
-              <div
-                key={team.id}
-                className={`bg-blue-50 w-24 ${
-                  isSelected ? "outline-1 outline-green-500" : ""
-                }`}
-              >
-                <h1>{team.name}</h1>
-                <h1>{team.acronym}</h1>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {teams.map((team: TeamGet) => {
+                const order = selectedTeams.indexOf(team.id);
+                const isSelected = order !== -1;
+                const isDisabled = !isSelected && selectedTeams.length >= 2;
 
-                <Image
-                  src={team.logo_url}
-                  height={25}
-                  width={25}
-                  alt={team.name}
-                />
+                return (
+                  <li key={team.id}>
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
+                      disabled={isDisabled}
+                      onClick={() => toggleTeam(team.id)}
+                      className={`relative flex w-full flex-col items-center gap-2 border p-4 text-center backdrop-blur-sm transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-40 ${
+                        isSelected
+                          ? "border-blood bg-blood/20"
+                          : "border-stone-800 bg-stone-950/80 hover:border-stone-500"
+                      }`}
+                    >
+                      {isSelected && (
+                        <span className="absolute top-2 left-2 flex size-6 items-center justify-center bg-blood text-sm font-semibold text-white">
+                          {order + 1}
+                        </span>
+                      )}
+                      <div className="flex size-16 items-center justify-center border border-stone-800 bg-black">
+                        <Image
+                          src={team.logo_url}
+                          width={52}
+                          height={52}
+                          alt={team.name}
+                          className="object-contain"
+                        />
+                      </div>
+                      <div className="w-full min-w-0">
+                        <p className="truncate font-semibold text-stone-100">
+                          {team.name}
+                        </p>
+                        <p className="text-sm uppercase tracking-widest text-stone-500">
+                          {team.acronym}
+                        </p>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
-                <button
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => {
-                    setSelectedTeams((selectedTeams) => {
-                      if (selectedTeams.includes(team.id)) {
-                        return selectedTeams.filter((id) => id !== team.id);
-                      }
+          {/* Step 2: format */}
+          <section>
+            <h2 className="mb-4 text-2xl text-stone-100">
+              <span className="mr-3 font-sans text-lg text-blood">02</span>
+              Match Format
+            </h2>
 
-                      if (selectedTeams.length >= 2) {
-                        return selectedTeams;
-                      }
-
-                      return [...selectedTeams, team.id];
-                    });
-                  }}
-                  className={`text-black ${
-                    isSelected
-                      ? "bg-gray-400"
-                      : "hover:bg-green-800 hover:text-white"
-                  }`}
-                >
-                  {isSelected ? "Remove" : "Add Team"}
-                </button>
+            <fieldset>
+              <legend className="sr-only">Best of</legend>
+              <div className="grid max-w-md grid-cols-3">
+                {BEST_OF_OPTIONS.map((option) => (
+                  <label
+                    key={option}
+                    className="cursor-pointer border border-stone-700 bg-stone-950/80 py-3 text-center text-lg text-stone-400 transition-colors duration-100 not-last:border-r-0 hover:text-stone-100 has-checked:border-blood has-checked:bg-blood has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-stone-400"
+                  >
+                    <input
+                      type="radio"
+                      name="bestOf"
+                      value={option}
+                      className="sr-only"
+                      checked={bestOf === option}
+                      onChange={() => {
+                        setBestOf(option);
+                        setCreated(false);
+                        setFormError("");
+                      }}
+                    />
+                    Best of {option}
+                  </label>
+                ))}
               </div>
-            );
-          })}
+            </fieldset>
+          </section>
         </div>
-      </div>
 
-      <form onSubmit={handleSubmit}>
-        <Label>Best of</Label>
+        {/* Summary */}
+        <aside className="h-fit border border-stone-800 bg-stone-950/80 backdrop-blur-sm lg:sticky lg:top-6">
+          <div className="h-1 bg-blood" />
+          <div className="flex flex-col gap-5 p-5">
+            <h2 className="text-xl text-stone-100">Match Preview</h2>
 
-        <RadioGroup value={bestOf} onValueChange={setBestOf}>
-          <div className="flex flex-row gap-6">
-            <div className="flex items-center gap-2">
-              <RadioGroupItem value="1" id="1" />
-              <Label htmlFor="bo1">1</Label>
+            <div className="flex flex-col items-center gap-3">
+              <PreviewTeam team={teamA} />
+              <div className="flex flex-col items-center">
+                <span className="font-heading text-2xl text-blood">VS</span>
+                <span className="text-sm uppercase tracking-widest text-stone-500">
+                  {bestOf ? `Best of ${bestOf}` : "Format not set"}
+                </span>
+              </div>
+              <PreviewTeam team={teamB} />
             </div>
 
-            <div className="flex items-center gap-2">
-              <RadioGroupItem value="3" id="3" />
-              <Label htmlFor="bo3">3</Label>
-            </div>
+            {created && (
+              <p className="border border-stone-700 bg-stone-900 px-3 py-2 text-sm text-stone-200">
+                Match created.{" "}
+                <Link
+                  href={`/tournaments/${tournamentId}/matches`}
+                  className="underline decoration-blood underline-offset-4 hover:text-white"
+                >
+                  View all matches
+                </Link>
+              </p>
+            )}
 
-            <div className="flex items-center gap-2">
-              <RadioGroupItem value="5" id="5" />
-              <Label htmlFor="bo5">5</Label>
-            </div>
+            {(formError || createMatchMutation.isError) && (
+              <p className="border border-blood bg-blood/10 px-3 py-2 text-sm text-stone-200">
+                {formError || createMatchMutation.error?.message}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={createMatchMutation.isPending}
+              className="border-2 border-blood py-2 text-lg font-semibold text-blood transition-colors duration-100 hover:bg-blood hover:text-white disabled:cursor-wait disabled:opacity-60"
+            >
+              {createMatchMutation.isPending ? "Creating..." : "Create Match"}
+            </button>
           </div>
-        </RadioGroup>
-
-        <button
-          className={`mt-4 ${status === "in_progress" ? "bg-green-400 hover:bg-green-600 text-black" : "bg-gray-400"}`}
-          disabled={status !== "in_progress"}
-        >
-          {status === "in_progress" ? "Create Match" : "Tournament Not Started"}
-        </button>
+        </aside>
       </form>
+    </div>
+  );
+}
+
+function PreviewTeam({ team }: { team: TeamGet | undefined }) {
+  return (
+    <div className="flex w-full items-center gap-3 border border-stone-800 bg-black/60 p-3">
+      <div className="flex size-10 shrink-0 items-center justify-center border border-stone-800 bg-black">
+        {team && (
+          <Image
+            src={team.logo_url}
+            width={32}
+            height={32}
+            alt={team.name}
+            className="object-contain"
+          />
+        )}
+      </div>
+      <p
+        className={`min-w-0 truncate ${team ? "text-stone-100" : "italic text-stone-600"}`}
+      >
+        {team ? team.name : "Select a team"}
+      </p>
     </div>
   );
 }

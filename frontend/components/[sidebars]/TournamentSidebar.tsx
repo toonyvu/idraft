@@ -1,60 +1,102 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRouter } from "next/navigation";
 
 type Props = {
   id: number;
 };
 
+type NavLink = {
+  label: string;
+  href: string;
+  isActive: (pathname: string) => boolean;
+};
+
+type NavSection = {
+  title: string;
+  links: NavLink[];
+};
+
 export default function TournamentSidebar({ id }: Props) {
-  const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
+  const base = `/tournaments/${id}`;
+
+  const sections: NavSection[] = [
+    {
+      title: "Tournament",
+      links: [
+        {
+          label: "Overview",
+          href: base,
+          isActive: (p) => p === base,
+        },
+      ],
+    },
+    {
+      title: "Teams",
+      links: [
+        {
+          label: "Manage Teams",
+          href: `${base}/teams/manage`,
+          isActive: (p) => p.startsWith(`${base}/teams`),
+        },
+      ],
+    },
+    {
+      title: "Matches",
+      links: [
+        {
+          label: "All Matches",
+          href: `${base}/matches`,
+          isActive: (p) =>
+            p.startsWith(`${base}/matches`) &&
+            p !== `${base}/matches/create`,
+        },
+        {
+          label: "Create Match",
+          href: `${base}/matches/create`,
+          isActive: (p) => p === `${base}/matches/create`,
+        },
+      ],
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-y-2">
-      <div>
-        <h1>Tournament</h1>
-        <p
-          className="hover:bg-gray-500"
-          onClick={() => {
-            router.push(`/tournaments/${id}`);
-          }}
-        >
-          Manage Tournament
-        </p>
-      </div>
+    <nav className="flex h-full flex-col gap-8 px-4 py-8">
+      <Link
+        href="/tournaments"
+        className="text-sm uppercase tracking-[0.2em] text-stone-500 transition-colors duration-100 hover:text-stone-200"
+      >
+        ← All Tournaments
+      </Link>
 
-      <div>
-        <h1>Teams</h1>
-        <p
-          className="hover:bg-gray-500"
-          onClick={() => {
-            router.push(`/tournaments/${id}/teams/manage`);
-          }}
-        >
-          Manage Teams
-        </p>
-      </div>
+      {sections.map((section) => (
+        <div key={section.title} className="flex flex-col gap-1">
+          <h2 className="mb-2 border-b border-stone-800 pb-2 text-xs uppercase tracking-[0.3em] text-stone-500">
+            {section.title}
+          </h2>
 
-      <div>
-        <h1>Matches</h1>
-        <p
-          className="hover:bg-gray-500"
-          onClick={() => {
-            router.push(`/tournaments/${id}/matches`);
-          }}
-        >
-          Manage Matches
-        </p>
-        <p
-          className="hover:bg-gray-500"
-          onClick={() => {
-            router.push(`/tournaments/${id}/matches/create`);
-          }}
-        >
-          Create Match
-        </p>
-      </div>
-    </div>
+          {section.links.map((link) => {
+            const active = link.isActive(pathname);
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={`border-l-2 px-3 py-2 text-lg transition-colors duration-100 ${
+                  active
+                    ? "border-blood bg-blood/20 text-stone-100"
+                    : "border-transparent text-stone-400 hover:border-stone-600 hover:bg-stone-900 hover:text-stone-100"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
   );
 }

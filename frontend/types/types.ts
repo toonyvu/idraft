@@ -80,9 +80,14 @@ export type Player = {
 export type Game = {
   id: number;
   match_id: number;
+  map_id: number | null;
   game_number: number;
-  status: string;
+  status: string | null;
   created_at: string;
+  map_name: string | null;
+  map_img_url: string | null;
+  is_tiebreaker: boolean;
+  winner_team_id: number | null;
 };
 
 export type CreateHalfType = {

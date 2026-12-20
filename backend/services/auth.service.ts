@@ -8,6 +8,13 @@ export async function login(username: string, password: string) {
   );
 
   const user = userResult.rows[0];
+
+  // Same message for an unknown user and a wrong password, so the response
+  // does not reveal which usernames exist.
+  if (!user) {
+    throw { status: 401, message: "Incorrect username or password." };
+  }
+
   const match = await bcrypt.compare(password, user.password_hash);
 
   if (!match) {

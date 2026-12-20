@@ -27,9 +27,11 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div>
+    <div className="flex min-h-screen flex-col">
       <Navbar />
-      {children}
+      <main className="flex flex-1 flex-col bg-page-gradient text-stone-200">
+        {children}
+      </main>
     </div>
   );
 }

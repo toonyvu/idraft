@@ -1,74 +1,92 @@
 import Image from "next/image";
+import Link from "next/link";
 
-import type { Match } from "@/types/types";
-import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { getTournamentMatch } from "@/api/matches";
+import StatusBadge from "@/components/StatusBadge";
+import type { Match, MatchTeam } from "@/types/types";
 
 type Props = {
   match: Match;
+  matchNumber: number;
   tournamentId: number;
 };
 
-export default function MatchCard({ match, tournamentId }: Props) {
-  const router = useRouter();
+export default function MatchCard({ match, matchNumber, tournamentId }: Props) {
   const [team1, team2] = match.teams;
 
-  const { data: matchInfo } = useQuery<Match>({
-    queryKey: ["matchQuery", tournamentId, match.id],
-
-    queryFn: async () => {
-      const res = await getTournamentMatch(tournamentId, match.id);
-      return res;
-    },
-  });
-
   return (
-    <div className="border rounded-lg p-4 w-full">
-      <div className="flex justify-between mb-4">
-        <h2>Match #{match.id}</h2>
-
-        <span className="capitalize">{match.status.replace("_", " ")}</span>
+    <div className="border border-stone-800 bg-stone-950/80 backdrop-blur-sm transition-colors duration-100 hover:border-blood">
+      <div className="flex items-center justify-between gap-4 border-b border-stone-800 px-5 py-2">
+        <p className="text-sm uppercase tracking-[0.3em] text-stone-500">
+          Match {matchNumber}
+        </p>
+        <StatusBadge status={match.status} />
       </div>
 
-      <div className="flex items-center gap-6">
-        {/* Match information */}
-        <div className="basis-[70%] flex items-center justify-between">
-          {/* Team 1 */}
-          <div className="flex items-center gap-2">
-            <Image
-              src={team1.logo_url}
-              width={50}
-              height={50}
-              alt={team1.name}
-            />
-            <p>{team1.acronym}</p>
+      <div className="flex flex-wrap items-center gap-6 px-5 py-5">
+        {/* Teams */}
+        <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto_1fr] items-center gap-4">
+          <TeamSide team={team1} align="left" />
+
+          <div className="flex flex-col items-center">
+            <span className="font-heading text-2xl text-blood">VS</span>
+            <span className="text-sm uppercase tracking-widest text-stone-500">
+              Bo{match.best_of}
+            </span>
           </div>
 
-          {/* BO */}
-          <div className="text-xl font-bold">BO{match.best_of}</div>
-
-          {/* Team 2 */}
-          <div className="flex items-center gap-2">
-            <p>{team2.acronym}</p>
-            <Image
-              src={team2.logo_url}
-              width={50}
-              height={50}
-              alt={team2.name}
-            />
-          </div>
+          <TeamSide team={team2} align="right" />
         </div>
 
-        {/* Button */}
-        <button
-          className="bg-green-500 w-fit px-4 ml-auto h-8 hover:bg-green-700"
-          onClick={() => {
-            router.push(`/tournaments/${tournamentId}/matches/${match.id}`);
-          }}
+        <Link
+          href={`/tournaments/${tournamentId}/matches/${match.id}`}
+          className="shrink-0 border border-stone-700 px-5 py-2 text-stone-200 transition-colors duration-100 hover:border-blood hover:bg-blood hover:text-white"
         >
-          Manage match
-        </button>
+          Manage
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function TeamSide({
+  team,
+  align,
+}: {
+  team: MatchTeam | undefined;
+  align: "left" | "right";
+}) {
+  if (!team) {
+    return (
+      <p
+        className={`italic text-stone-600 ${align === "right" ? "text-right" : ""}`}
+      >
+        TBD
+      </p>
+    );
+  }
+
+  return (
+    <div
+      className={`flex min-w-0 items-center gap-3 ${
+        align === "right" ? "flex-row-reverse text-right" : ""
+      }`}
+    >
+      <div className="flex size-14 shrink-0 items-center justify-center border border-stone-800 bg-black">
+        <Image
+          src={team.logo_url}
+          width={44}
+          height={44}
+          alt={team.name}
+          className="object-contain"
+        />
+      </div>
+      <div className="min-w-0">
+        <p className="truncate text-lg font-semibold text-stone-100">
+          {team.name}
+        </p>
+        <p className="text-sm uppercase tracking-widest text-stone-500">
+          {team.acronym}
+        </p>
       </div>
     </div>
   );

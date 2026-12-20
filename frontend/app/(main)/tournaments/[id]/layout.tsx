@@ -30,12 +30,14 @@ export default async function TournamentLayout({
   }
 
   return (
-    <div className="flex flex-row">
-      <div className="w-[20%]">
-        <TournamentSidebar id={Number(id)} />
-      </div>
+    <div className="flex flex-1 flex-row">
+      <aside className="w-64 shrink-0 border-r border-stone-800 bg-stone-950/90">
+        <div className="sticky top-0">
+          <TournamentSidebar id={Number(id)} />
+        </div>
+      </aside>
 
-      <div className="flex-1">{children}</div>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }

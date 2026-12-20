@@ -8,6 +8,11 @@ export async function login(username: string, password: string) {
     body: JSON.stringify({ username, password }),
   });
 
-  const data = await result.json();
-  return { ok: result.ok, data: data };
+  const data = await result.json().catch(() => ({}));
+
+  if (!result.ok) {
+    throw new Error(data.message || "Sign in failed. Please try again.");
+  }
+
+  return data;
 }

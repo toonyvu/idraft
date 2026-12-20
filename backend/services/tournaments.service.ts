@@ -29,8 +29,8 @@ export async function createNewTournament(
 ) {
   const insertResult = await pool.query(
     `
-      INSERT INTO tournaments (name, description, owner_id) 
-      VALUES ($1, $2, $3) 
+      INSERT INTO tournaments (name, description, owner_id, status)
+      VALUES ($1, $2, $3, 'created')
       RETURNING *
     `,
     [name, description, owner_id],
