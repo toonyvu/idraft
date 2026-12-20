@@ -9,11 +9,12 @@ export async function getTeamsFromTournament(
   if (userId) {
     const teamsResult = await pool.query(
       `
-            SELECT teams.*, t.status
-            FROM teams
+            SELECT tt.*, t.status
+            FROM tournament_teams tt
             INNER JOIN tournaments t
-            ON t.id = $1
-            AND t.owner_id = $2    
+            ON t.id = tt.tournament_id
+            WHERE t.id = $1
+            AND t.owner_id = $2
         `,
       [tournamentId, userId],
     );
@@ -22,7 +23,7 @@ export async function getTeamsFromTournament(
   } else {
     const teamsResult = await pool.query(
       `
-        SELECT * FROM teams WHERE tournament = $1
+        SELECT * FROM tournament_teams WHERE tournament_id = $1
         `,
       [tournamentId],
     );
@@ -39,10 +40,10 @@ export async function insertTeamToTournament(
   console.log(team);
   await pool.query(
     `
-      INSERT INTO teams (name, acronym, tournament_id, logo_url, owner_id)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO tournament_teams (name, acronym, tournament_id, logo_url)
+      VALUES ($1, $2, $3, $4)
     `,
-    [team.teamName, team.acronym, tournamentId, team.image_url, userId],
+    [team.teamName, team.acronym, tournamentId, team.image_url],
   );
 }
 
@@ -52,12 +53,12 @@ export async function getTeamFromTournament(
 ) {
   const teamResult = await pool.query(
     `
-      SELECT teams.*, tournaments.status
+      SELECT tournament_teams.*, tournaments.status
       FROM tournaments
-      INNER JOIN teams
-      ON teams.tournament_id = tournaments.id
-      WHERE teams.id = $1
-      AND tournament_id = $2
+      INNER JOIN tournament_teams
+      ON tournament_teams.tournament_id = tournaments.id
+      WHERE tournament_teams.id = $1
+      AND tournament_teams.tournament_id = $2
 
     `,
     [teamId, tournamentId],
@@ -72,7 +73,7 @@ export async function deleteTeamFromTournament(
 ) {
   await pool.query(
     `
-      DELETE FROM teams
+      DELETE FROM tournament_teams
       WHERE id = $1
       AND tournament_id = $2   
     `,

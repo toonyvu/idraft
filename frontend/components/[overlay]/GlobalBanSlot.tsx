@@ -1,9 +1,22 @@
-import Aeroplanist from "@/public/NavAeroplanist.png";
 import Image from "next/image";
-export default function GlobalBanSlot() {
+
+type Props = {
+  spriteUrl?: string | null;
+  name?: string;
+};
+
+export default function GlobalBanSlot({ spriteUrl, name }: Props) {
   return (
-    <div className="h-12 w-12 border-2 border-black bg-blue-600">
-      <Image src={Aeroplanist} alt="survivor name"></Image>
+    <div className="relative h-12 w-12 overflow-hidden border-2 border-black bg-blue-600">
+      {spriteUrl && (
+        <Image
+          src={spriteUrl}
+          alt={name ?? ""}
+          fill
+          sizes="48px"
+          className="object-cover"
+        />
+      )}
     </div>
   );
 }

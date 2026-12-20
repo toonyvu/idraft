@@ -18,7 +18,7 @@ export async function getAllMatchesFromTournament(tournamentId: number) {
     FROM matches m
     JOIN match_teams mt
     ON m.id = mt.match_id
-    JOIN teams t
+    JOIN tournament_teams t
     ON mt.team_id = t.id
     WHERE m.tournament_id = $1
     GROUP BY
@@ -44,7 +44,21 @@ export async function getMatchFromTournament(
           'id', t.id,
           'name', t.name,
           'logo_url', t.logo_url,
-          'acronym', t.acronym
+          'acronym', t.acronym,
+          'players', (
+            SELECT COALESCE (
+              json_agg(
+                json_build_object(
+                  'id', tp.id,
+                  'name', tp.name,
+                  'role', tp.role,
+                  'created_at', tp.created_at
+                )
+              ), '[]'
+            ) 
+            FROM team_players tp
+            WHERE tp.team_id = t.id
+          )
         )
       ) FILTER (WHERE t.id IS NOT NULL), '[]'
     ) as teams
@@ -52,7 +66,7 @@ export async function getMatchFromTournament(
     FROM matches m
     JOIN match_teams mt
     ON m.id = mt.match_id
-    JOIN teams t
+    JOIN tournament_teams t
     ON mt.team_id = t.id
     WHERE m.tournament_id = $1
     AND m.id = $2
@@ -77,8 +91,8 @@ export async function createTournamentMatch(
 
     const matchResult = await client.query(
       `
-    INSERT INTO matches(tournament_id, best_of)
-    VALUES ($1, $2)
+    INSERT INTO matches(tournament_id, best_of, status)
+    VALUES ($1, $2, 'created')
     RETURNING id
     `,
       [tournamentId, bestOf],
@@ -95,8 +109,9 @@ export async function createTournamentMatch(
     }
 
     await client.query("COMMIT");
-  } catch {
+  } catch (err) {
     await client.query("ROLLBACK");
+    throw err;
   } finally {
     await client.release();
   }

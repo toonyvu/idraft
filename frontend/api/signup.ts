@@ -3,7 +3,6 @@ export async function signup(
   password: string,
   username: string,
 ) {
-  console.log(process.env.NEXT_PUBLIC_API_URL);
   const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/signup`, {
     method: "POST",
     credentials: "include",
@@ -13,6 +12,11 @@ export async function signup(
     body: JSON.stringify({ email, password, username }),
   });
 
-  const data = await result.json();
-  return { ok: result.ok, data: data };
+  const data = await result.json().catch(() => ({}));
+
+  if (!result.ok) {
+    throw new Error(data.message || "Sign up failed. Please try again.");
+  }
+
+  return data;
 }

@@ -67,14 +67,50 @@ export type MatchTeam = {
   name: string;
   acronym: string;
   logo_url: string;
+  players: Player[];
+};
+
+export type Player = {
+  id: number;
+  name: string;
+  role: string;
+  created_at: string;
 };
 
 export type Game = {
   id: number;
   match_id: number;
+  map_id: number | null;
   game_number: number;
-  status: string;
+  status: string | null;
   created_at: string;
+  map_name: string | null;
+  map_img_url: string | null;
+  is_tiebreaker: boolean;
+  winner_team_id: number | null;
+};
+
+export type CreateHalfType = {
+  halfNumber: 1 | 2;
+  hunterTeamId: number;
+  survivorTeamId: number;
+  hunterPlayerId: number;
+  survivorPlayerIds: number[];
+};
+
+export type CreateGameType = {
+  mapName: string;
+  halves: CreateHalfType[];
 };
 
 export type GamesList = Game[];
+
+export type Map = {
+  id: number;
+  map_name: string;
+  map_img_url: string;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type MapList = Map[];

@@ -10,6 +10,7 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-heading);
+  --color-blood: #640000;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,6 +52,12 @@
 html,
 body {
   background: transparent;
+}
+
+/* Page background: solid black at the top, fading to deep red at the bottom. */
+@utility bg-page-gradient {
+  background-color: #000000;
+  background-image: linear-gradient(to bottom, #000000 30%, #3a0000);
 }
 
 :root {
@@ -131,5 +138,13 @@ body {
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
   }
 }

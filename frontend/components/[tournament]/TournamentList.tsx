@@ -5,6 +5,7 @@ import { deleteTournament, getAllTournaments } from "@/api/tournaments";
 import { useRouter } from "next/navigation";
 
 import type { Tournament, TournamentList } from "@/types/types";
+import StatusBadge from "@/components/StatusBadge";
 import { queryClient } from "@/app/queryClient";
 
 export default function TournamentList() {
@@ -36,79 +37,84 @@ export default function TournamentList() {
 
   if (isLoading) {
     return (
-      <div>
-        <h1>Fetching Tournaments...</h1>
-      </div>
+      <p className="mt-10 text-center text-lg italic text-stone-500">
+        Fetching tournaments...
+      </p>
     );
   }
 
   if (isError) {
     return (
-      <div>
-        <h1>Error with fetching tournaments.</h1>
+      <div className="mt-10 border border-blood bg-blood/10 p-6 text-center">
+        <p className="text-lg text-stone-200">
+          Something went wrong while fetching tournaments.
+        </p>
+        <p className="text-stone-500">Please refresh the page to try again.</p>
       </div>
     );
   }
 
-  if (tournaments?.length === 0) {
+  if (!tournaments || tournaments.length === 0) {
     return (
-      <div>
-        <button
-          className="bg-amber-300 hover:bg-amber-600"
-          onClick={() => {
-            router.push("/tournaments/new");
-          }}
-        >
-          Create new tournament
-        </button>
-
-        <div>
-          <h1>
-            No Tournaments found. Create one by clicking on create tournament
-            button.
-          </h1>
-        </div>
+      <div className="mt-10 border border-dashed border-stone-700 px-6 py-16 text-center">
+        <h2 className="text-2xl text-stone-200">No tournaments yet</h2>
+        <p className="mt-2 text-stone-500">
+          Create your first tournament with the{" "}
+          <span className="text-stone-300">New Tournament</span> button above.
+        </p>
       </div>
     );
   }
 
   return (
-    <div>
-      <button
-        className="bg-amber-300 hover:bg-amber-600"
-        onClick={() => {
-          router.push("/tournaments/new");
-        }}
-      >
-        Create new tournament
-      </button>
+    <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {tournaments.map((tournament: Tournament) => (
+        <li
+          key={tournament.id}
+          className="flex flex-col border border-stone-800 bg-stone-950/80 backdrop-blur-sm transition-colors duration-100 hover:border-blood"
+        >
+          <div className="h-1 bg-blood" />
 
-      <div>
-        <h1>List of tournaments:</h1>
+          <div className="flex flex-1 flex-col gap-3 p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-xl font-semibold text-stone-100">
+                {tournament.name}
+              </h2>
+              <StatusBadge status={tournament.status} />
+            </div>
 
-        {tournaments?.map((tournament: Tournament) => (
-          <div key={tournament.id} className="flex flex-col">
-            <h1>Name: {tournament.name}</h1>
-            <p>Description: {tournament.description}</p>
+            <p className="flex-1 text-stone-400">
+              {tournament.description || (
+                <span className="italic text-stone-600">No description.</span>
+              )}
+            </p>
+
+            <p className="text-sm text-stone-500">
+              Created {new Date(tournament.created_at).toLocaleDateString()}
+            </p>
+          </div>
+
+          <div className="flex border-t border-stone-800">
             <button
+              className="flex-1 py-2 text-lg font-semibold text-stone-200 transition-colors duration-100 hover:bg-blood hover:text-white"
               onClick={() => {
                 router.push(`/tournaments/${tournament.id}`);
               }}
-              className="h-8 bg-green-400"
             >
-              Go To Tournament
+              Open
             </button>
             <button
-              className="h-8 bg-red-400"
+              className="border-l border-stone-800 px-5 py-2 text-stone-500 transition-colors duration-100 hover:bg-stone-900 hover:text-red-500"
               onClick={() => {
                 deleteTournamentMutation.mutate(tournament.id);
               }}
             >
-              Delete Tournament
+              Delete
             </button>
           </div>
-        ))}
-      </div>
-    </div>
+        </li>
+      ))}
+    </ul>
   );
 }
+

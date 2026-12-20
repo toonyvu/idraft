@@ -12,10 +12,10 @@ export default function Navbar() {
   };
 
   return (
-    <div className="w-full h-15 flex flex-row bg-gren-400">
-      <div className="bg-green-400 w-full h-full flex flex-row gap-4 p-2">
+    <div className="w-full h-15 flex flex-row border-b border-stone-800">
+      <div className="bg-stone-950 w-full h-full flex flex-row justify-end gap-4 p-2 text-lg">
         <button
-          className="bg-orange-200 hover:bg-amber-600 transition duration-100 w-30"
+          className="bg-black border-2 border-[#640000] text-[#640000] font-semibold w-30 transition-colors duration-100 hover:bg-[#640000] hover:text-white"
           onClick={() => {
             router.push("/tournaments");
           }}
@@ -23,7 +23,7 @@ export default function Navbar() {
           Tournaments
         </button>
         <button
-          className="bg-orange-200 hover:bg-amber-600 transition duration-100 w-30"
+          className="bg-black border-2 border-[#640000] text-[#640000] font-semibold w-30 transition-colors duration-100 hover:bg-[#640000] hover:text-white"
           onClick={handleLogout}
         >
           Logout
